@@ -1,4 +1,5 @@
 # 🏗️ Digital Transformation & Solution Architecture
+> **Note:** This is an approximate model built for demonstration. The data and figures are hypothetical (demo data), not real client results.
 
 > Enterprise-wide digital transformation initiative architecting scalable, cloud-based solutions.  
 > End-to-end system design encompassing business process optimization, microservices, and infrastructure modernization.
