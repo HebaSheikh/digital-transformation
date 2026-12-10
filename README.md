@@ -230,6 +230,6 @@ kubectl apply -f infrastructure/k8s/
 
 ## 👩‍💻 Author
 
-**Heba Elsheikh** — Full-Stack .NET Developer & Solution Architect  
-📧 hebaelsheikh1994@gmail.com  
+**Heba Elsheikh** — Business Solutions | .NET Developer  
+📧 hebaelsheikh32@gmail.com  
 🔗 [linkedin.com/in/hebaelsheikh](https://www.linkedin.com/in/hebaelsheikh)
