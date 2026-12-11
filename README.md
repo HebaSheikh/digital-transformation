@@ -1,235 +1,121 @@
-# 🏗️ Digital Transformation & Solution Architecture
-> **Note:** This is an approximate model built for demonstration. The data and figures are hypothetical (demo data), not real client results.
+# Digital transformation: a written architecture case study
 
-> Enterprise-wide digital transformation initiative architecting scalable, cloud-based solutions.  
-> End-to-end system design encompassing business process optimization, microservices, and infrastructure modernization.
+> **What this is.** A design exercise, not client work. There is no running code in this repository: it is the written analysis and the target architecture I would produce before building anything. The figures are illustrative, not measured, and nothing here describes a system I have delivered.
 
-![ASP.NET Core](https://img.shields.io/badge/ASP.NET_Core-512BD4?style=flat&logo=dotnet&logoColor=white)
-![Microservices](https://img.shields.io/badge/Microservices-Architecture-blue?style=flat)
-![Azure](https://img.shields.io/badge/Azure-0078D4?style=flat&logo=microsoft-azure&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-DC382D?style=flat&logo=redis&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=flat&logo=react&logoColor=61DAFB)
-![Angular](https://img.shields.io/badge/Angular-DD0031?style=flat&logo=angular&logoColor=white)
-![BPMN](https://img.shields.io/badge/BPMN_2.0-Process_Automation-orange?style=flat)
+## The situation the design starts from
 
----
+An order-taking business runs on one application and one database. Orders are entered by hand, approved over email, and followed up manually. At low volume this works. At higher volume the same three things break:
 
-## 📌 Overview
+- the approval step becomes a queue in one person's inbox, and nobody can say where an order is;
+- one deployment blocks every change, because everything ships together;
+- there is no dependable record of what happened to an order, or why it was sent back.
 
-A comprehensive enterprise architecture solution that transformed a legacy monolithic system into a modern, scalable microservices platform. This project demonstrates end-to-end solution architecture skills — from business process analysis through technical implementation to measurable ROI delivery.
+## What the design has to achieve
 
-### 📊 Project Outcomes & ROI
+- the state of any order visible at any moment, with its history;
+- approval that moves itself when nothing is unusual;
+- parts that can be changed and deployed on their own;
+- a route that does not require rewriting the whole system in one go.
 
-| Metric | Before | After | Improvement |
-|---|---|---|---|
-| Process Cycle Time | 5–7 days | 1–2 days | **70% faster** |
-| Processing Errors | Baseline | -85% errors | **85% reduction** |
-| Database Response | Baseline | -60% load | **Redis caching** |
-| System Latency | Baseline | -85% latency | **85% reduction** |
-| Annual Savings | — | $135,000 | **8.5-month ROI** |
-
-**3-Year Financial Projection:**
-- Efficiency Gains: $68,000
-- Error Reduction Savings: $22,000
-- Growth Enablement: $45,000
-- **Total Annual: $135,000 | Break-even: 8.5 months**
-
----
-
-## 🏗️ Solution Architecture
-
-### Multi-Layer Cloud Architecture
+## Target architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│                  Presentation Layer                  │
-│           React / Angular Frontend Apps              │
-└─────────────────────┬───────────────────────────────┘
-                       │
-┌─────────────────────▼───────────────────────────────┐
-│                   API Gateway                        │
-│         Rate Limiting · Auth · Routing               │
-└───┬──────────────┬──────────────┬───────────────────┘
-    │              │              │
-┌───▼──┐      ┌───▼──┐      ┌───▼──┐   Microservices
-│ SVC A│      │ SVC B│      │ SVC C│
-│Orders│      │ Users│      │Notif.│
-└───┬──┘      └───┬──┘      └───┬──┘
-    │              │              │
-┌───▼──────────────▼──────────────▼───────────────────┐
-│                  Message Bus (Event Bus)              │
-│         Async Processing · Decoupled Services        │
-└─────────────────────┬───────────────────────────────┘
-                       │
-┌─────────────────────▼───────────────────────────────┐
-│              Distributed Data Layer                  │
-│    SQL Server │ Redis Cache │ Azure Blob Storage      │
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│              Presentation layer              │
+│        React admin · Angular client          │
+└───────────────────────┬──────────────────────┘
+                        │
+┌───────────────────────▼──────────────────────┐
+│                 API gateway                  │
+│        routing · auth · rate limiting        │
+└───┬───────────────┬───────────────┬──────────┘
+    │               │               │
+┌───▼────┐     ┌────▼───┐      ┌────▼─────┐
+│ Orders │     │ Users  │      │ Notifier │
+└───┬────┘     └────┬───┘      └────┬─────┘
+    │               │               │
+┌───▼───────────────▼───────────────▼──────────┐
+│           Message bus (events)               │
+└───────────────────────┬──────────────────────┘
+                        │
+┌───────────────────────▼──────────────────────┐
+│   SQL Server · Redis cache · blob storage    │
+└──────────────────────────────────────────────┘
 ```
 
----
+### Why a gateway in front
 
-## 📁 Repository Structure
+One place to authenticate a caller, apply a rate limit and route the request, so three services do not each grow their own slightly different copy of those rules. The cost is one more thing to run, and one more hop on every request. At a small scale I would leave it out and let the services sit behind a reverse proxy.
 
-```
-digital-transformation/
-├── src/
-│   ├── ApiGateway/                   # Ocelot API Gateway
-│   │   ├── ocelot.json
-│   │   └── Program.cs
-│   │
-│   ├── Services/
-│   │   ├── OrderService/             # Microservice: Orders
-│   │   │   ├── Controllers/
-│   │   │   ├── Domain/
-│   │   │   └── Infrastructure/
-│   │   │
-│   │   ├── UserService/              # Microservice: Users & Auth
-│   │   │   ├── Controllers/
-│   │   │   ├── Domain/
-│   │   │   └── Infrastructure/
-│   │   │
-│   │   └── NotificationService/      # Microservice: Async Notifications
-│   │       ├── Consumers/
-│   │       └── Publishers/
-│   │
-│   ├── Shared/
-│   │   ├── EventBus/                 # Message bus abstractions
-│   │   ├── Contracts/                # Shared event contracts
-│   │   └── BuildingBlocks/           # Common infrastructure
-│   │
-│   └── Frontend/
-│       ├── admin-portal/             # React admin interface
-│       └── client-portal/            # Angular client interface
-│
-├── infrastructure/
-│   ├── azure/                        # Azure ARM templates / Bicep
-│   ├── docker-compose.yml
-│   └── k8s/                          # Kubernetes manifests
-│
-├── docs/
-│   ├── architecture-diagrams/
-│   ├── bpmn-process-maps/
-│   └── api-contracts/
-│
-└── tests/
-    ├── UnitTests/
-    └── IntegrationTests/
-```
+### Why these three services, and not ten
 
----
+Orders, users and notifications change for different reasons and at different speeds: the order rules change with the business, the user rules change with authentication, notifications change with whatever channel is fashionable. Splitting on that line buys independent deploys. Splitting finer than that buys a distributed monolith, which is the worst of both. In practice I would split users out last, because authentication is the piece everything else depends on.
 
-## ✨ Architectural Innovations
+### Why an event bus instead of service-to-service calls
 
-### 1. Event-Driven Architecture
+When an order is placed, three things must happen and none of them is the customer's problem: stock is reserved, a confirmation goes out, the admin view updates. If the order service calls each of those directly, a slow mail provider makes placing an order slow, and a down notification service makes it fail. Publishing one event and letting the consumers work through it decouples those fates. The price is eventual consistency: for a few seconds the notification may not have gone out, so the design has to say what the user sees in that window.
+
+## Worked example: the order-placed event
+
+An illustrative sketch of the shape, not code from a running system:
+
 ```csharp
-// Event publishing example
-public class OrderPlacedEvent : IntegrationEvent
-{
-    public Guid OrderId { get; set; }
-    public string CustomerId { get; set; }
-    public decimal TotalAmount { get; set; }
-}
+public sealed record OrderPlaced(Guid OrderId, string CustomerId, decimal Total) : IntegrationEvent;
 
-// Event consumer in Notification Service
-public class OrderPlacedEventHandler : IIntegrationEventHandler<OrderPlacedEvent>
+public sealed class SendOrderConfirmation(IMailer mailer) : IIntegrationEventHandler<OrderPlaced>
 {
-    public async Task Handle(OrderPlacedEvent @event)
-    {
-        await _notificationService.SendOrderConfirmation(@event.CustomerId);
-    }
+    public Task Handle(OrderPlaced e, CancellationToken ct) =>
+        mailer.SendOrderConfirmationAsync(e.CustomerId, e.OrderId, ct);
 }
 ```
 
-### 2. Redis Caching Strategy (60% DB Load Reduction)
+Two things this sketch hides that a real implementation must answer: what happens when the handler throws (retry, then a dead-letter queue, then a human), and how the event is published atomically with the database write that caused it (a transactional outbox, rather than publishing inside the same call and hoping).
+
+## Caching: what it buys, what it costs
+
+Product pages are read far more often than products change, which is the case a cache is actually for:
+
 ```csharp
-public async Task<Product> GetProductAsync(int id)
+public async Task<Product?> GetProductAsync(int id, CancellationToken ct)
 {
-    var cacheKey = $"product:{id}";
-    var cached = await _redis.GetStringAsync(cacheKey);
+    var key = $"product:{id}";
+    if (await cache.GetStringAsync(key, ct) is { } hit)
+        return JsonSerializer.Deserialize<Product>(hit);
 
-    if (cached != null)
-        return JsonSerializer.Deserialize<Product>(cached);
-
-    var product = await _repo.GetByIdAsync(id);
-    await _redis.SetStringAsync(cacheKey, JsonSerializer.Serialize(product),
-        new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30) });
+    var product = await repository.FindAsync(id, ct);
+    if (product is not null)
+        await cache.SetStringAsync(key, JsonSerializer.Serialize(product), TimeSpan.FromMinutes(30), ct);
 
     return product;
 }
 ```
 
-### 3. BPMN 2.0 Process Automation
-- Current State (As-Is): Manual Entry → Email Approval → Wait → Rework → Complete = **5–7 days**
-- Future State (To-Be): Auto-Validation → Smart Routing → Auto-Complete = **1–2 days**
-- Result: **70% cycle time reduction, 85% error elimination**
+The 30-minute window is a business decision, not a technical one: it says how stale a price may be. The cost is invalidation. A write has to remove the key, and a burst of misses on an expired key sends every request to the database at once, so a real implementation needs a lock or a short jitter on the expiry.
 
----
+## Redesigning the approval process
 
-## 🚀 Getting Started
+**As it is now:** manual entry, email approval, waiting, rework, completion. The order's state lives in an inbox.
 
-### Prerequisites
-- .NET 8 SDK
-- Docker Desktop
-- Azure CLI (for cloud deployment)
+**As it should be:** automatic validation, rules-based routing, automatic completion for the standard case, and a human step only where a rule sends it to one.
 
-### Local Development
-```bash
-git clone https://github.com/hebaelsheikh/digital-transformation.git
-cd digital-transformation
+The change that matters is not the software, it is moving the decision from a person's inbox into a rule the system can state and record. The exception path still has a person in it, because the cases a rule cannot judge are exactly the cases worth a person's time.
 
-# Start all services with Docker Compose
-docker-compose up -d
+**What I would measure to know whether it worked:** cycle time per order, the share of orders that take the exception path, and the rework rate. None of these are measured here, because there is no running system to measure.
 
-# Services will be available at:
-# API Gateway:         http://localhost:5000
-# Order Service:       http://localhost:5001
-# User Service:        http://localhost:5002
-# Notification Svc:    http://localhost:5003
-# Redis:               localhost:6379
-# SQL Server:          localhost:1433
-```
+## Trade-offs I would argue about before building
 
-### Azure Deployment
-```bash
-# Login to Azure
-az login
+- **The bus may be early.** For a first version, one database with a transactional outbox and a background worker gives most of the decoupling without running a broker.
+- **Eventual consistency needs a decision per screen.** "Your order is placed" and "your confirmation email exists" are different promises to make to a customer.
+- **The cache is a business decision.** Its TTL is how stale a price may be, and that belongs to whoever owns pricing.
+- **Migration is the hard part, not the architecture.** The realistic route is the strangler pattern: put the gateway in front of the existing application, move one bounded context at a time, and keep the old path working until the new one is proven.
 
-# Deploy infrastructure
-az deployment group create \
-  --resource-group rg-digital-transform \
-  --template-file infrastructure/azure/main.bicep
+## What this exercise does not include
 
-# Deploy services
-kubectl apply -f infrastructure/k8s/
-```
+- No source code, no tests, no deployment pipeline.
+- No measured results, no client, no delivered system.
+- No cloud provisioning. The Azure, Kubernetes and Redis labels elsewhere in my work describe tools I am learning, not infrastructure I have run in production.
 
----
+## Author
 
-## 🧠 Skills Demonstrated
-
-- **Solution Architecture** — End-to-end system design for enterprise scale
-- **Microservices** — Service decomposition, inter-service communication
-- **Event-Driven Design** — Asynchronous processing with message bus
-- **Azure Cloud** — Infrastructure provisioning, App Services, Azure Service Bus
-- **Redis Caching** — Distributed caching strategies for performance
-- **BPMN 2.0** — Business process modeling and automation
-- **Business Analysis** — ROI calculation, process optimization, stakeholder alignment
-- **DevOps** — Docker containerization, Kubernetes orchestration
-
----
-
-## 📄 Documentation
-
-- [Architecture Decision Records (ADRs)](./docs/adr/)
-- [API Contracts](./docs/api-contracts/)
-- [BPMN Process Maps](./docs/bpmn-process-maps/)
-- [Deployment Guide](./docs/deployment.md)
-
----
-
-## 👩‍💻 Author
-
-**Heba Elsheikh** — Business Solutions | .NET Developer  
-📧 hebaelsheikh32@gmail.com  
-🔗 [linkedin.com/in/hebaelsheikh](https://www.linkedin.com/in/hebaelsheikh)
+**Heba Elsheikh** — Business Solutions | .NET developer
+hebaelsheikh32@gmail.com · [linkedin.com/in/hebaelsheikh](https://www.linkedin.com/in/hebaelsheikh)
